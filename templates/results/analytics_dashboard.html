@@ -1,0 +1,151 @@
+{% extends "results/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<h2>Analytics Dashboard</h2>
+
+{% if not exams %}
+    <div class="alert alert-warning">
+        No exams found. Go to <a href="{% url 'exam_list' %}">Manage Exams</a> and create one,
+        then enter marks.
+    </div>
+{% else %}
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <label for="exam_id" class="form-label">Select Exam</label>
+        <select name="exam_id" id="exam_id" class="form-select">
+            {% for exam in exams %}
+                <option value="{{ exam.id }}" {% if selected_exam and selected_exam.id == exam.id %}selected{% endif %}>
+                    {{ exam.name }} - {{ exam.term }} (Class {{ exam.student_class }})
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label d-block">&nbsp;</label>
+        <button class="btn btn-primary">Load Analytics</button>
+    </div>
+</form>
+
+{% if selected_exam %}
+    <h4>Exam: {{ selected_exam.name }} ({{ selected_exam.term }}) - Class {{ selected_exam.student_class }}</h4>
+
+    {% if overall_stats %}
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="card p-2">
+                <strong>Total Students:</strong> {{ overall_stats.total_students }}
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-2">
+                <strong>Passed:</strong> {{ overall_stats.passed_students }}
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-2">
+                <strong>Failed:</strong> {{ overall_stats.failed_students }}
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-2">
+                <strong>Pass %:</strong> {{ overall_stats.pass_percentage }}%
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <h5>Average Marks by Subject</h5>
+            <canvas id="subjectAvgChart"></canvas>
+        </div>
+        <div class="col-md-6 mb-3">
+            <h5>Pass vs Fail</h5>
+            <canvas id="passFailChart"></canvas>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <h5>Top 5 Students</h5>
+        <table class="table table-bordered" id="toppersTable">
+            <thead>
+            <tr>
+                <th>Rank</th>
+                <th>Roll No</th>
+                <th>Name</th>
+                <th>Total Marks</th>
+            </tr>
+            </thead>
+            <tbody>
+            <!-- JS fills this -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const examId = "{{ selected_exam.id }}";
+
+        // Subject Averages
+        fetch(`/api/subject-averages/?exam_id=${examId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) return;
+                const ctx = document.getElementById('subjectAvgChart');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Average Marks',
+                            data: data.values
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            });
+
+        // Pass vs Fail Pie
+        fetch(`/api/pass-fail/?exam_id=${examId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) return;
+                const ctx = document.getElementById('passFailChart');
+                new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Passed', 'Failed'],
+                        datasets: [{
+                            data: [data.passed, data.failed]
+                        }]
+                    },
+                    options: { responsive: true }
+                });
+            });
+
+        // Toppers table
+        fetch(`/api/toppers/?exam_id=${examId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) return;
+                const tbody = document.querySelector('#toppersTable tbody');
+                tbody.innerHTML = '';
+                data.toppers.forEach((t, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${index + 1}</td>
+                        <td>${t.roll_no}</td>
+                        <td>${t.name}</td>
+                        <td>${t.total_obtained}</td>`;
+                    tbody.appendChild(row);
+                });
+            });
+    </script>
+{% endif %}
+{% endif %}
+{% endblock %}

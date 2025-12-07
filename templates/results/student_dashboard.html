@@ -1,0 +1,56 @@
+{% extends "results/base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<h2>Welcome, {{ student.name }} ({{ student.roll_no }})</h2>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <label for="exam_id" class="form-label">Select Exam</label>
+        <select name="exam_id" id="exam_id" class="form-select">
+            <option value="">-- Choose Exam --</option>
+            {% for exam in exams %}
+                <option value="{{ exam.id }}" {% if selected_exam and selected_exam.id == exam.id %}selected{% endif %}>
+                    {{ exam.name }} - {{ exam.term }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <label class="form-label d-block">&nbsp;</label>
+        <button class="btn btn-primary">View Result</button>
+    </div>
+</form>
+
+{% if selected_exam and result_data %}
+    <h4>Exam: {{ selected_exam.name }} ({{ selected_exam.term }})</h4>
+
+    <table class="table table-bordered">
+        <thead>
+        <tr>
+            <th>Subject</th>
+            <th>Marks Obtained</th>
+            <th>Max Marks</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for m in result_data.marks %}
+            <tr>
+                <td>{{ m.subject.name }}</td>
+                <td>{{ m.marks_obtained }}</td>
+                <td>{{ m.max_marks }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <p><strong>Percentage:</strong> {{ result_data.percentage }}%</p>
+    <p><strong>Grade:</strong> {{ result_data.grade }}</p>
+    <p><strong>Status:</strong>
+        {% if result_data.is_pass %}
+            <span class="badge bg-success">Pass</span>
+        {% else %}
+            <span class="badge bg-danger">Fail</span>
+        {% endif %}
+    </p>
+{% endif %}
+{% endblock %}

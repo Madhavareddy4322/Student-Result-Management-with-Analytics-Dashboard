@@ -1,0 +1,160 @@
+{% extends "results/base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<h2 class="page-title">Admin Dashboard</h2>
+
+<!-- Stats cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted">Total Students</h6>
+                <h3 class="card-title mt-2">{{ students_count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted">Total Subjects</h6>
+                <h3 class="card-title mt-2">{{ subjects_count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted">Total Exams</h6>
+                <h3 class="card-title mt-2">{{ exams_count }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted">Marks Entries</h6>
+                <h3 class="card-title mt-2">{{ marks_count }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick actions -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Quick Actions</h5>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'student_list' %}" class="btn btn-outline-primary btn-sm">
+                Manage Students
+            </a>
+            <a href="{% url 'subject_list' %}" class="btn btn-outline-primary btn-sm">
+                Manage Subjects
+            </a>
+            <a href="{% url 'exam_list' %}" class="btn btn-outline-primary btn-sm">
+                Manage Exams
+            </a>
+            <a href="{% url 'mark_create' %}" class="btn btn-outline-primary btn-sm">
+                Enter Marks
+            </a>
+            <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-success btn-sm">
+                Full Analytics Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Latest exam + mini pass/fail chart -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Latest Exam Overview</h5>
+                {% if latest_exam %}
+                    <p class="mb-1"><strong>{{ latest_exam.name }}</strong> ({{ latest_exam.term }})</p>
+                    <p class="text-muted mb-2">
+                        Class {{ latest_exam.student_class }} • {{ latest_exam.date }}
+                    </p>
+                    <canvas id="latestPassFailChart" height="180"></canvas>
+                    <div class="mt-3">
+                        <a href="{% url 'analytics_dashboard' %}?exam_id={{ latest_exam.id }}"
+                           class="btn btn-sm btn-primary">
+                            View detailed analytics
+                        </a>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No exams found. Create an exam from <strong>Manage Exams</strong>.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent exams table -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="card-title">Recent Exams</h5>
+                {% if recent_exams %}
+                    <table class="table table-sm">
+                        <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Term</th>
+                            <th>Class</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for exam in recent_exams %}
+                            <tr>
+                                <td>{{ exam.name }}</td>
+                                <td>{{ exam.term }}</td>
+                                <td>{{ exam.student_class }}</td>
+                                <td>{{ exam.date }}</td>
+                                <td>
+                                    <a href="{% url 'analytics_dashboard' %}?exam_id={{ exam.id }}"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        Analytics
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="text-muted">No exams found yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if latest_exam %}
+<script>
+    // Mini pass/fail chart for latest exam on the dashboard
+    fetch(`/api/pass-fail/?exam_id={{ latest_exam.id }}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) return;
+            const ctx = document.getElementById('latestPassFailChart');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Passed', 'Failed'],
+                    datasets: [{
+                        data: [data.passed, data.failed]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        });
+</script>
+{% endif %}
+
+{% endblock %}

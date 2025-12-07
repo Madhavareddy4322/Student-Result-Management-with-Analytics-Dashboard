@@ -1,0 +1,10 @@
+{% extends "results/base.html" %}
+{% block title %}Form{% endblock %}
+{% block content %}
+<h2>Form</h2>
+<form method="post" class="card p-3">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Save</button>
+</form>
+{% endblock %}
